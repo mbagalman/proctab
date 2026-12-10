@@ -8,7 +8,9 @@ perform any aggregation, rendering, or DataFrame I/O.
 from __future__ import annotations
 
 import os
-from dataclasses import dataclass, field
+from collections.abc import Sequence
+from copy import deepcopy
+from dataclasses import dataclass, field, replace
 from enum import IntEnum
 from typing import Any, Literal, Union
 
@@ -246,8 +248,9 @@ class Table:
     The axis trees, body arrays, and per-column metadata describe one
     coherent table and should be treated as a unit. The ``labels`` and
     ``meta`` dictionaries may be updated with presentation metadata such
-    as titles, sources, and footnotes. Copy-on-write ``with_*()`` helpers
-    are planned for a later release and are not part of the v0.1 API.
+    as titles, sources, and footnotes. The ``with_*()`` helpers return a new
+    table with independent presentation dictionaries while sharing the
+    axes, numeric arrays, and aggregation spec. Shared data is not immutable.
     """
 
     row_axis: Axis
@@ -280,6 +283,54 @@ class Table:
             raise ValueError(
                 f"formats length {len(self.formats)} != {n_cols} col leaves"
             )
+
+    def _with_metadata(self, **updates: Any) -> Table:
+        meta = deepcopy(self.meta)
+        meta.update(deepcopy(updates))
+        return replace(self, meta=meta, labels=deepcopy(self.labels))
+
+    def with_title(self, title: str | None) -> Table:
+        """Return a new table with a replacement title; None clears it.
+
+        Presentation dictionaries are deep-copied; axes and data arrays
+        are shared with the original table.
+        """
+        if title is not None and not isinstance(title, str):
+            raise TypeError("title must be a string or None")
+        return self._with_metadata(title=title)
+
+    def with_source(self, source: str | None) -> Table:
+        """Return a new table with a replacement source; None clears it."""
+        if source is not None and not isinstance(source, str):
+            raise TypeError("source must be a string or None")
+        return self._with_metadata(source=source)
+
+    def with_footnote(
+        self, note: str | Sequence[str], *, append: bool = True
+    ) -> Table:
+        """Return a new table with one or more footnotes.
+
+        A string is one note; a sequence is copied to a list. Append by
+        default, or replace all notes with append=False. An empty sequence
+        with append=False clears the notes. Existing string metadata is
+        normalized as a single note when appending.
+        """
+        def normalize(value: str | Sequence[str]) -> list[str]:
+            if isinstance(value, str):
+                return [value]
+            if isinstance(value, (bytes, bytearray)) or not isinstance(value, Sequence) or any(
+                not isinstance(item, str) for item in value
+            ):
+                raise TypeError("footnotes must be a string or a sequence of strings")
+            return list(value)
+
+        if not isinstance(append, bool):
+            raise TypeError("append must be a bool")
+        notes = normalize(note)
+        if append:
+            existing = self.meta.get("footnotes")
+            notes = ([] if existing is None else normalize(existing)) + notes
+        return self._with_metadata(footnotes=notes)
 
     def to_text(self, **kwargs: Any) -> str:
         """Plain-text render. Convenience wrapper around `proctab.render.text.render_text`."""

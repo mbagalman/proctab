@@ -217,6 +217,33 @@ region product  _value
   East       B   210.0
 ```
 
+### Compose presentation metadata (v0.2 development)
+
+In a checkout containing the v0.2 helpers, you can prepare a report without
+changing the original table:
+
+```python
+report = (
+    revenue.with_title("Quarterly revenue")
+    .with_source("Sales ledger")
+    .with_footnote("Revenue excludes tax.")
+    .with_footnote(["Amounts in USD.", "Illustrative data only."])
+)
+print(report.to_text())
+```
+
+Title and source replace existing values; passing `None` clears them.
+Footnotes append by default. Use
+`report.with_footnote("Replacement note", append=False)` to replace them,
+or `report.with_footnote([], append=False)` to clear them. Strings are
+single notes, not sequences of characters. These helpers accept strings
+for titles/sources and strings or sequences of strings for footnotes.
+
+`report` has its own copied metadata and labels, so editing its notes also
+leaves `revenue` unchanged. Its data arrays and axes are shared with
+`revenue`, however; treat that shared data as read-only. These helpers are
+planned for v0.2 and should not be assumed available in the `0.1.0a1` API.
+
 ### Using Polars instead
 
 The same calls accept eager Polars DataFrames. For example, after installing

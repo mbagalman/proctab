@@ -334,11 +334,20 @@ Subtotals and totals are computed as additional groupby passes against the sourc
 7. **Missing-reason model (5 codes) over a single bool mask.** Marginal cost, large interpretive payoff. Suppression code is reserved now; suppression policies arrive in v0.2. **Confidence: high.**
 8. **Two role columns (`_row_role`, `_col_role`) in DataFrame export, with stable leaf ids.** No ambiguity at subtotal × total intersections. **Confidence: high.**
 9. **Default: stats as sub-columns; stacked-in-cell deferred indefinitely.** Complicates Excel, accessibility, sorting, and export. **Confidence: high.**
-10. **Future copy-on-write `Table` helpers:** a post-v0.1
-    `.with_footnote(...)` API should return a new instance while sharing the
-    internal arrays. In v0.1, presentation metadata is updated through
-    `table.meta`; no `with_*()` helpers are implemented yet. This future
-    design avoids paying O(cells) memory cost for tiny metadata edits.
+10. **Non-mutating presentation helpers (v0.2 development):**
+    `.with_title(str | None)` and `.with_source(str | None)` replace their
+    values; `None` clears them. `.with_footnote(str | Sequence[str],
+    append=True)` appends one or more notes; `append=False` replaces the
+    notes, and an empty sequence with `append=False` clears them. Strings
+    are single notes, including existing string-valued footnote metadata.
+    Each helper returns a new valid `Table` with deep-copied `meta` and
+    `labels` dictionaries, including nested mutable values. Custom metadata
+    must support Python's `deepcopy`. Axes, body/missing arrays, format/kind
+    tuples, and `_spec` are shared, so these helpers do not make the table
+    deeply immutable. Treat shared data as read-only. No O(cells) numeric
+    array copy is needed for a presentation edit. Direct `table.meta`
+    mutation remains supported; these helpers are not in the published
+    v0.1 contract.
     **Confidence: high.**
 11. **Per-`Dimension` `observed` policy (default `True`) controls which categories become leaves.** Cross-product over leaf categories produces cell positions; absent combinations become `EMPTY`. Lets users opt into "always show all 4 quarters" without forcing it everywhere. **Confidence: high.**
 12. **`Node.path` is positionally aligned with `axis.dims` for every leaf.** Subtotal/total positions are filled by `Marker` sentinels. Makes export logic trivial and removes special-cases from renderers. **Confidence: high.**
