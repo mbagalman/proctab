@@ -123,7 +123,64 @@ as follows:
   `(metric₀, stat₀,₀), (metric₀, stat₀,₁), …, (metric₁, stat₁,₀), …`
 
 This rules out interleaved metric-stat layouts (e.g., revenue-sum,
-margin-mean, revenue-mean) — see Open Question 5.
+margin-mean, revenue-mean) — see the tuple-list decision below.
+
+### Decision: no tuple-list `values=` syntax in v0.2
+
+Resolution of [#22](https://github.com/mbagalman/proctab/issues/22): retain
+the insertion-ordered mapping as the multi-metric input form. Do not add
+`values=[(metric, stat), ...]` in v0.2. The separate bare-string shorthand
+proposal (#21) does not change this ordering decision.
+
+An ordered mapping already expresses every supported metric-grouped order:
+
+```python
+values = {"revenue": ["sum", "mean"], "margin": ["mean"]}
+# Leaf order: revenue/sum, revenue/mean, margin/mean.
+```
+
+Put `margin` first to display its group first, or reverse the revenue stat
+list to display its mean before its sum. No additional input form is needed.
+
+The proposed interleaving example is different:
+
+```python
+# Proposed syntax only; deliberately unsupported:
+values = [("revenue", "sum"), ("margin", "mean"), ("revenue", "mean")]
+```
+
+Preserving this pair order would require two separated revenue groups or
+a different column hierarchy. The current axis builder groups by metric,
+and body assembly assumes metric-grouped columns. This is a layout feature,
+not just an argument-normalization shortcut. Regrouping the pairs silently
+would instead discard the ordering that motivated the new syntax.
+
+| Candidate | Consequence | Decision |
+| --- | --- | --- |
+| Ordered mapping | Explicit metric order and per-metric stat order; matches the axis model | Retain |
+| Tuple list restricted to contiguous metric groups | Adds validation and another spelling without another supported layout | Reject for v0.2 |
+| Tuple list with silent regrouping | Makes the requested pair order misleading | Reject |
+| Tuple list preserving arbitrary pair order | Requires a separately designed column-layout/body-order contract | Defer until that layout has a demonstrated use case |
+
+Duplicate handling remains explicit. `{"revenue": ["sum", "sum"]}`
+raises `ValueError`: identical metric/stat pairs cannot produce distinct
+leaf paths. Repeated metric keys in a Python dict literal are overwritten
+by Python before proctab sees the mapping; combine the statistics under one
+key instead. A tuple list containing repeated pairs is rejected as an
+unsupported input type, rather than deduplicated or combined.
+
+Validation stays unchanged: top-level lists/tuples of metric/stat pairs
+raise `TypeError`; mapping keys must be non-empty, non-reserved metric
+names, and stat values must be valid names or non-empty lists/tuples of
+valid names. Missing source metrics still raise `KeyError` through the
+public API. A tuple of stats inside a mapping (for example,
+`{"revenue": ("sum", "mean")}`) remains supported and is distinct from
+the rejected top-level tuple-list form.
+
+No implementation follow-up is needed for this decision. Revisit it only
+alongside a scoped layout proposal that defines repeated metric headers,
+unique leaf identities, numeric-column alignment, and renderer/export
+behavior. Changing argument syntax alone must not promise interleaving.
 
 ## Stat Set (v0.1)
 
@@ -353,11 +410,10 @@ same but substitutes `mean` for the margin stat.
 4. ~~**Empty `cols=()` behavior — synthesize an "All" col group?**~~
    Resolved: no synthesis. See the [Defaults and Overrides](#defaults-and-overrides)
    table — when `cols=()`, the grand total column is suppressed too.
-5. **Should `values=` accept a list of `(metric, stat)` tuples** as an
-   alternative to the dict form, for more explicit ordering when the
-   user wants metrics interleaved? E.g.,
-   `values=[("revenue", "sum"), ("margin", "mean"), ("revenue", "mean")]`.
-   **Recommend: dict form only in v0.1; tuple-list form deferred.**
+5. ~~**Should `values=` accept a list of `(metric, stat)` tuples?**~~
+   Resolved for v0.2: no. Keep ordered mappings; arbitrary interleaving
+   requires a column-layout design, not another input spelling. See
+   [the decision and examples](#decision-no-tuple-list-values-syntax-in-v02).
 
 ## Implementation Tickets (proposed)
 
