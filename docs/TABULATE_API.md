@@ -82,6 +82,22 @@ pt.tabulate(
 `rows` and `cols` accept either a single string or a list/tuple. Mixing
 forms in one argument raises `TypeError` (matching `freq()`'s convention).
 
+### Bare metric shorthand (v0.2 development)
+
+In a checkout containing the v0.2 shorthand, `values="revenue"` means
+`values={"revenue": ["sum"]}`:
+
+```python
+pt.tabulate(df, rows="region", values="revenue")
+```
+
+The shorthand follows the same validation and aggregation pipeline as the
+mapping form. It does not select mean or count automatically. Empty and
+reserved metric names are rejected, and a missing source column raises
+`KeyError`. Existing mappings retain their explicit statistics and order.
+Tuple-list forms remain a separate design question. This addition is not
+part of the original v0.1 signature above.
+
 ### What it returns
 
 A `Table` whose:

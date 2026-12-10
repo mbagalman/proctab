@@ -152,7 +152,7 @@ def _parse_tabulate_args(
     *,
     rows: str | Sequence[str],
     cols: str | Sequence[str] = (),
-    values: Mapping[str, str | Sequence[str]],
+    values: str | Mapping[str, str | Sequence[str]],
     subtotals: str | Sequence[str] | None = None,
     totals: bool = True,
     observed: bool = True,
@@ -298,15 +298,18 @@ def _normalize_dim_list(
 def _normalize_values(
     values: Any,
 ) -> tuple[tuple[str, str], ...]:
-    """Normalize `{metric: stat | [stat, ...]}` to ordered `((metric, stat), ...)`.
+    """Normalize a metric string or mapping to ordered `((metric, stat), ...)`.
 
     Preserves metric order (dict insertion order) and stat order (user
     list order). Validates each stat name against `SUPPORTED_STATS`;
     raises `NotImplementedError` specifically for `"weighted_mean"`.
     """
+    if isinstance(values, str):
+        values = {values: "sum"}
     if not isinstance(values, Mapping):
         raise TypeError(
-            f"tabulate() values= must be a mapping {{metric: stat | [stat, ...]}}; "
+            f"tabulate() values= must be a metric string or a mapping "
+            f"{{metric: stat | [stat, ...]}}; "
             f"got {type(values).__name__}."
         )
     if not values:
@@ -1480,7 +1483,7 @@ def tabulate(
     *,
     rows: str | Sequence[str],
     cols: str | Sequence[str] = (),
-    values: Mapping[str, str | Sequence[str]],
+    values: str | Mapping[str, str | Sequence[str]],
     subtotals: str | Sequence[str] | None = None,
     totals: bool = True,
     observed: bool = True,
@@ -1501,7 +1504,8 @@ def tabulate(
             list/tuple. Mixing forms raises TypeError.
         cols: Zero or one column-dim name. Default `()` (no column dim;
             the col axis has just `_metric` + `_stat`).
-        values: Required. `{metric_column: stat_name}` or
+        values: Required. A metric column name (shorthand for its sum),
+            `{metric_column: stat_name}`, or
             `{metric_column: [stat_name, ...]}`. Stat names from the
             v0.1 set: sum, mean, count, min, max, median.
         subtotals: Optional row-dim name(s) at which to insert subtotal
