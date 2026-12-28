@@ -16,6 +16,7 @@ from __future__ import annotations
 import builtins
 import pathlib
 import sys
+import zipfile
 
 import numpy as np
 import pytest
@@ -1648,14 +1649,28 @@ class TestTableToExcel:
         assert path.exists() and path.stat().st_size > 0
 
     def test_matches_render_excel_output(self, tmp_path: pathlib.Path):
-        # Both paths should produce the same file. The method is a
-        # one-line delegate, so byte-identical output is a fair check.
+        # Both paths should produce the same workbook. The method is a
+        # one-line delegate, so every part of the file must be identical
+        # except docProps/core.xml: openpyxl stamps it with the write time
+        # to the second, so whole-file bytes differ whenever the two
+        # writes straddle a second boundary.
         pytest.importorskip("openpyxl")
         a = tmp_path / "method.xlsx"
         b = tmp_path / "function.xlsx"
         example_5_customized().to_excel(a)
         render_excel(example_5_customized(), b)
-        assert a.read_bytes() == b.read_bytes()
+
+        def parts(path: pathlib.Path) -> dict[str, bytes]:
+            with zipfile.ZipFile(path) as zf:
+                return {
+                    name: zf.read(name)
+                    for name in zf.namelist()
+                    if name != "docProps/core.xml"
+                }
+
+        with zipfile.ZipFile(a) as za, zipfile.ZipFile(b) as zb:
+            assert za.namelist() == zb.namelist()
+        assert parts(a) == parts(b)
 
     def test_default_sheet_name(self, tmp_path: pathlib.Path):
         openpyxl = pytest.importorskip("openpyxl")
