@@ -5,6 +5,11 @@ Executive-ready frequency tables and crosstabs from pandas and Polars data.
 > **Release status:** proctab `0.1.0a1` is an early public alpha release. The
 > implemented v0.1 surface is usable and extensively tested, but the API may
 > still change before a stable 1.0 release.
+>
+> **Development status:** the `main` branch is ahead of `0.1.0a1` and carries
+> unreleased v0.2 work (version `0.2.0.dev0`). Features described in the docs
+> as "v0.2 development" are available only from a source checkout, not from
+> the PyPI release.
 
 `proctab` turns business data into structured tables with counts, percentages,
 summary statistics, subtotals, and grand totals. Results are represented by a
