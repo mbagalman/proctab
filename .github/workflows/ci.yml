@@ -154,14 +154,45 @@ jobs:
       - name: Inspect distribution contents
         run: |
           python -c "import glob, zipfile; wheel = glob.glob('dist/*.whl'); assert len(wheel) == 1, wheel; names = set(zipfile.ZipFile(wheel[0]).namelist()); assert 'proctab/py.typed' in names"
-          python -c "import glob, tarfile; sdist = glob.glob('dist/*.tar.gz'); assert len(sdist) == 1, sdist; names = tarfile.open(sdist[0]).getnames(); assert not any('/.claude/' in name for name in names)"
+          python -c "import glob, tarfile; sdist = glob.glob('dist/*.tar.gz'); assert len(sdist) == 1, sdist; names = tarfile.open(sdist[0]).getnames(); assert not any('/.claude/' in name or '/.agents/' in name for name in names)"
 
-      - name: Install wheel in a clean environment
+      - name: Smoke-test wheel with pandas (no excel extra)
         run: |
-          python -m venv .package-venv
-          .package-venv/bin/python -m pip install --upgrade pip
-          .package-venv/bin/python -m pip install dist/*.whl pandas
+          python -m venv .package-venv-pandas
+          .package-venv-pandas/bin/python -m pip install --upgrade pip
+          .package-venv-pandas/bin/python -m pip install dist/*.whl "pandas>=2.0"
+          .package-venv-pandas/bin/python - <<'PY'
+          import pandas as pd
+          import proctab as pt
 
-      - name: Smoke-test installed public API
+          assert pt.__version__ == "0.1.0a1"
+          table = pt.freq(pd.DataFrame({"region": ["West", "East"]}), "region")
+          assert table.body.shape == (3, 4)
+          assert "<table" in table._repr_html_()
+          assert len(table.to_pandas()) == 12
+          try:
+              table.to_excel("out.xlsx")
+              raise AssertionError("Expected ImportError without openpyxl")
+          except ImportError as exc:
+              assert "proctab[excel]" in str(exc)
+          PY
+
+      - name: Smoke-test wheel with polars and excel extra
         run: |
-          .package-venv/bin/python -c "import pandas as pd; import proctab as pt; assert pt.__version__ == '0.1.0a1'; table = pt.freq(pd.DataFrame({'region': ['West', 'East']}), 'region'); assert table.body.shape == (3, 4); assert '<table' in table._repr_html_()"
+          python -m venv .package-venv-polars
+          .package-venv-polars/bin/python -m pip install --upgrade pip
+          .package-venv-polars/bin/python -m pip install "$(ls dist/*.whl)[excel]" "polars>=1.0"
+          .package-venv-polars/bin/python - <<'PY'
+          import os
+          import tempfile
+          import polars as pl
+          import proctab as pt
+
+          df = pl.DataFrame({"region": ["West", "East"], "rev": [10.0, 20.0]})
+          table = pt.tabulate(df, rows="region", values={"rev": ["sum"]})
+          assert table.body.shape == (3, 1)
+          assert len(table.to_polars()) == 3
+          out_path = os.path.join(tempfile.gettempdir(), "smoke.xlsx")
+          table.to_excel(out_path)
+          assert os.path.getsize(out_path) > 0
+          PY

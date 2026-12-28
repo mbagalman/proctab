@@ -1,6 +1,7 @@
 # proctab Roadmap
 
-Living document. Items get checked off as they ship; tickets get refined inline as design memos lock decisions.
+Living document. Items get checked off as they ship. GitHub issues hold the
+acceptance criteria, scope boundaries, and prerequisites for planned work.
 
 ## v0.0.x — Foundations
 
@@ -93,29 +94,46 @@ Found reviewing the v0.1 release-prep diff. R1 blocks the PyPI release.
 
 ### Project plumbing
 
-- [ ] PyPI name reservation (after final name is chosen)
-- [ ] User-facing `README.md`
+- [ ] Configure PyPI publishing and confirm project ownership — [#1](https://github.com/mbagalman/proctab/issues/1)
+- [ ] Validate alpha distributions in clean environments — [#2](https://github.com/mbagalman/proctab/issues/2)
+- [ ] Publish `0.1.0a1`, create release notes, and update installation status — [#3](https://github.com/mbagalman/proctab/issues/3), after #1 and #2
+- [x] User-facing `README.md`, accurate pre-release installation instructions, and runnable [worked examples](docs/WORKED_EXAMPLES.md)
 - [x] License decision — MIT (see `LICENSE`)
 - [x] Expand `pyproject.toml` metadata before first PyPI release: `readme = "README.md"`, `license`, `keywords`, `classifiers`, `urls` (Homepage, Repository, Issues). Some entries depend on the name + license decisions.
-- [ ] Documentation site (mkdocs-material likely)
+- [ ] Minimal documentation site (tool choice still open; not an alpha release blocker) — [#4](https://github.com/mbagalman/proctab/issues/4)
 - [x] DataFrame export: `Table.to_pandas()` / `Table.to_polars()` (long format per [TABLE_MODEL.md#dataframe-export](docs/TABLE_MODEL.md#dataframe-export))
 
 ## v0.2 — Statistics and Polish
 
-- [ ] Weighted statistics (`weight=` kwarg on `freq()` and `tabulate()`)
-- [ ] Statistical tests: chi-square, Fisher's exact, Cramér's V — landing in `Table.tests` (separate from body)
-- [ ] Configurable stat sets (override the v0.1 fixed defaults)
-- [ ] Multiple HTML style themes
-- [ ] Markdown / LaTeX renderers
-- [ ] Sort options (e.g., `sort="n_desc"` for biggest-first)
-- [ ] Per-dimension `observed` override
-- [ ] Wide-format DataFrame export
-- [ ] Cell suppression policies (privacy thresholds; `MissingReason.SUPPRESSED` code is already reserved)
-- [ ] Copy-on-write `.with_footnote()` / `.with_title()` etc.
-- [ ] `values=` ergonomic shorthands for `tabulate()`: accept `values="revenue"` (bare string → `{"revenue": ["sum"]}`), and consider tuple-list form `values=[("revenue", "sum"), ...]` (the latter is already a deferred Open Question in [TABULATE_API.md](docs/TABULATE_API.md#open-questions)).
-- [ ] Optional groupby-result caching in `tabulate()` — multiple groupby passes (data + per-subtotal + grand total) can be expensive on very wide / very deep tables. Investigate reuse without losing the "compute from source" correctness guarantee for non-additive stats.
+These are backlog targets, not a delivery-date commitment. Design/decision
+issues must settle semantics before their dependent implementations start.
+
+| Work | Manageable tickets | Prerequisites |
+| --- | --- | --- |
+| Weighted statistics | [#5 Weight semantics](https://github.com/mbagalman/proctab/issues/5), [#6 Weighted frequencies](https://github.com/mbagalman/proctab/issues/6), [#7 Weighted summaries](https://github.com/mbagalman/proctab/issues/7) | #6 and #7 depend on #5 |
+| Statistical tests, separate from the table body | [#8 Table.tests and optional dependency](https://github.com/mbagalman/proctab/issues/8), [#9 Chi-square and Cramér's V](https://github.com/mbagalman/proctab/issues/9), [#10 Fisher's exact for 2x2](https://github.com/mbagalman/proctab/issues/10) | #9 and #10 depend on #8 |
+| Configurable frequency stat sets | [#11](https://github.com/mbagalman/proctab/issues/11) | Independent |
+| HTML themes | [#12](https://github.com/mbagalman/proctab/issues/12) | Independent |
+| Markdown renderer | [#13](https://github.com/mbagalman/proctab/issues/13) | Independent |
+| LaTeX renderer | [#14](https://github.com/mbagalman/proctab/issues/14) | Independent |
+| Descending-count frequency sorting | [#15](https://github.com/mbagalman/proctab/issues/15) | Independent; broader sorting is deferred |
+| Per-dimension observed policy | [#16](https://github.com/mbagalman/proctab/issues/16) | Independent |
+| Wide-format DataFrame export | [#17](https://github.com/mbagalman/proctab/issues/17) | Independent |
+| Cell suppression | [#18 Policy and disclosure design](https://github.com/mbagalman/proctab/issues/18), [#19 Initial implementation](https://github.com/mbagalman/proctab/issues/19) | #19 depends on #18 |
+| Non-mutating title/footnote helpers | [#20](https://github.com/mbagalman/proctab/issues/20) | Independent |
+| Bare-string values shorthand | [#21](https://github.com/mbagalman/proctab/issues/21) | Independent |
+| Ordered tuple-list values syntax | [#22 Design decision](https://github.com/mbagalman/proctab/issues/22) | Implementation ticket only if accepted |
+| Optional groupby-result reuse | [#23 Benchmark and go/no-go](https://github.com/mbagalman/proctab/issues/23) | Implementation ticket only if justified; preserve source-based mean/median totals |
+
+Start with release prerequisites #1 and #2, then #3. For independent, smaller
+feature work, #20 and #21 are useful starting points. Weight semantics (#5)
+and the statistics result contract (#8) can be designed separately.
 
 ## Parked / Maybe Later
+
+Ideas only: no implementation tickets or release commitments until promoted
+into a scoped roadmap item. This avoids treating speculative projects as
+ready-to-build tasks.
 
 - PDF rendering
 - PyArrow / Dask / DuckDB engine support (extends narwhals coverage)

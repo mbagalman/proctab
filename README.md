@@ -2,7 +2,7 @@
 
 Executive-ready frequency tables and crosstabs from pandas and Polars data.
 
-> **Release status:** proctab is preparing its first public alpha release. The
+> **Release status:** proctab `0.1.0a1` is an early public alpha release. The
 > implemented v0.1 surface is usable and extensively tested, but the API may
 > still change before a stable 1.0 release.
 
@@ -13,20 +13,18 @@ long-format pandas or Polars DataFrame.
 
 ## Installation
 
-Requires Python 3.10 or newer. The first alpha, `0.1.0a1`, has not yet
-been published to PyPI. For now, install from a source checkout:
+Requires Python 3.10 or newer. Install the `0.1.0a1` alpha from PyPI along with
+at least one DataFrame backend (`pandas` or `polars`):
 
 ```bash
-git clone https://github.com/mbagalman/proctab.git
-cd proctab
-python -m pip install . "pandas>=2.0"
+python -m pip install "proctab==0.1.0a1" "pandas>=2.0"
 ```
 
 This installs pandas for the quick-start examples below. If you use Polars
-instead, replace the last command with:
+instead, replace pandas with Polars:
 
 ```bash
-python -m pip install . "polars>=1.0"
+python -m pip install "proctab==0.1.0a1" "polars>=1.0"
 ```
 
 Neither pandas nor Polars is installed by the core package; install at least
@@ -35,23 +33,19 @@ one backend explicitly. NumPy and Narwhals are installed automatically.
 For Excel export, install the `excel` extra, which adds `openpyxl>=3.1`:
 
 ```bash
-python -m pip install ".[excel]" "pandas>=2.0"
+python -m pip install "proctab[excel]==0.1.0a1" "pandas>=2.0"
 ```
 
 You can use `"polars>=1.0"` in place of `"pandas>=2.0"` here too. The quick
 start uses pandas and Excel export, so use this command to run every example.
 
-Once `0.1.0a1` is published to PyPI, you will be able to install that alpha
-without cloning the repository:
+To install from a source checkout instead:
 
 ```bash
-python -m pip install "proctab==0.1.0a1" "pandas>=2.0"
-# With Excel export:
-python -m pip install "proctab[excel]==0.1.0a1" "pandas>=2.0"
+git clone https://github.com/mbagalman/proctab.git
+cd proctab
+python -m pip install ".[excel]" "pandas>=2.0"
 ```
-
-The explicit version selects the alpha release; these PyPI commands will not
-work until it is published.
 
 ## Quick start
 
@@ -105,9 +99,10 @@ The same `freq()` and `tabulate()` calls accept eager Polars DataFrames.
 
 For complete examples with input data, actual output, and explanations of
 percentages and subtotal calculations, see the
-[worked examples](docs/WORKED_EXAMPLES.md). Run them from the repository root
-with `python -X utf8 examples/worked_examples.py` after installing pandas and
-the `excel` extra as described above.
+[worked examples](https://github.com/mbagalman/proctab/blob/main/docs/WORKED_EXAMPLES.md).
+Run them from a repository checkout with
+`python -X utf8 examples/worked_examples.py` after installing pandas and the
+`excel` extra as described above.
 
 ## v0.1 feature set
 
@@ -130,12 +125,12 @@ later release and currently raise `NotImplementedError` when requested.
 
 The design and API contracts are documented in:
 
-- [`docs/FREQ_API.md`](docs/FREQ_API.md) — `freq()` behavior.
-- [`docs/TABULATE_API.md`](docs/TABULATE_API.md) — `tabulate()` behavior.
-- [`docs/TABLE_MODEL.md`](docs/TABLE_MODEL.md) — the structured `Table` model.
-- [`docs/HTML_RENDERER.md`](docs/HTML_RENDERER.md) — HTML output.
-- [`docs/EXCEL_RENDERER.md`](docs/EXCEL_RENDERER.md) — Excel output.
-- [`ROADMAP.md`](ROADMAP.md) — shipped and planned work.
+- [`docs/FREQ_API.md`](https://github.com/mbagalman/proctab/blob/main/docs/FREQ_API.md) — `freq()` behavior.
+- [`docs/TABULATE_API.md`](https://github.com/mbagalman/proctab/blob/main/docs/TABULATE_API.md) — `tabulate()` behavior.
+- [`docs/TABLE_MODEL.md`](https://github.com/mbagalman/proctab/blob/main/docs/TABLE_MODEL.md) — the structured `Table` model.
+- [`docs/HTML_RENDERER.md`](https://github.com/mbagalman/proctab/blob/main/docs/HTML_RENDERER.md) — HTML output.
+- [`docs/EXCEL_RENDERER.md`](https://github.com/mbagalman/proctab/blob/main/docs/EXCEL_RENDERER.md) — Excel output.
+- [`ROADMAP.md`](https://github.com/mbagalman/proctab/blob/main/ROADMAP.md) — shipped and planned work.
 
 ## Development
 
@@ -153,4 +148,4 @@ edge cases on Python 3.10 through 3.14 in CI.
 
 ## License
 
-MIT — see [`LICENSE`](LICENSE).
+MIT — see [`LICENSE`](https://github.com/mbagalman/proctab/blob/main/LICENSE).
