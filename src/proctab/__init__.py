@@ -4,7 +4,7 @@ The public API provides pandas/Polars-backed aggregation, a structured table
 model, and plain-text, HTML, and Excel renderers.
 """
 
-__version__ = "0.1.0a1"
+__version__ = "0.2.0.dev0"
 
 from proctab.freq import freq
 from proctab.model import (

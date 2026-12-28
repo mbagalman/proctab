@@ -165,7 +165,7 @@ jobs:
           import pandas as pd
           import proctab as pt
 
-          assert pt.__version__ == "0.1.0a1"
+          assert pt.__version__ == "0.2.0.dev0"
           table = pt.freq(pd.DataFrame({"region": ["West", "East"]}), "region")
           assert table.body.shape == (3, 4)
           assert "<table" in table._repr_html_()
