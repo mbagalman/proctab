@@ -94,9 +94,9 @@ Found reviewing the v0.1 release-prep diff. R1 blocks the PyPI release.
 
 ### Project plumbing
 
-- [ ] Configure PyPI publishing and confirm project ownership — [#1](https://github.com/mbagalman/proctab/issues/1)
-- [ ] Validate alpha distributions in clean environments — [#2](https://github.com/mbagalman/proctab/issues/2)
-- [ ] Publish `0.1.0a1`, create release notes, and update installation status — [#3](https://github.com/mbagalman/proctab/issues/3), after #1 and #2
+- [x] Configure PyPI publishing and confirm project ownership — [#1](https://github.com/mbagalman/proctab/issues/1). Trusted publishing from `.github/workflows/publish.yml` to TestPyPI and PyPI.
+- [x] Validate alpha distributions in clean environments — [#2](https://github.com/mbagalman/proctab/issues/2). Installed from TestPyPI and then PyPI into fresh environments and ran the README quick start.
+- [x] Publish `0.1.0a1`, create release notes, and update installation status — [#3](https://github.com/mbagalman/proctab/issues/3). Released to [PyPI](https://pypi.org/project/proctab/0.1.0a1/) with a [GitHub pre-release](https://github.com/mbagalman/proctab/releases/tag/v0.1.0a1).
 - [x] User-facing `README.md`, accurate pre-release installation instructions, and runnable [worked examples](docs/WORKED_EXAMPLES.md)
 - [x] License decision — MIT (see `LICENSE`)
 - [x] Expand `pyproject.toml` metadata before first PyPI release: `readme = "README.md"`, `license`, `keywords`, `classifiers`, `urls` (Homepage, Repository, Issues). Some entries depend on the name + license decisions.
@@ -120,14 +120,17 @@ issues must settle semantics before their dependent implementations start.
 | Per-dimension observed policy | [#16](https://github.com/mbagalman/proctab/issues/16) | Independent |
 | Wide-format DataFrame export | [#17](https://github.com/mbagalman/proctab/issues/17) | Independent |
 | Cell suppression | [#18 Policy and disclosure design](https://github.com/mbagalman/proctab/issues/18), [#19 Initial implementation](https://github.com/mbagalman/proctab/issues/19) | #19 depends on #18 |
-| Non-mutating title/footnote helpers | [#20](https://github.com/mbagalman/proctab/issues/20) | Independent |
-| Bare-string values shorthand | [#21](https://github.com/mbagalman/proctab/issues/21) | Independent |
-| Ordered tuple-list values syntax | [#22 Design decision](https://github.com/mbagalman/proctab/issues/22) | Implementation ticket only if accepted |
 | Optional groupby-result reuse | [#23 Benchmark and go/no-go](https://github.com/mbagalman/proctab/issues/23) | Implementation ticket only if justified; preserve source-based mean/median totals |
 
-Start with release prerequisites #1 and #2, then #3. For independent, smaller
-feature work, #20 and #21 are useful starting points. Weight semantics (#5)
-and the statistics result contract (#8) can be designed separately.
+Completed on `main` after the `0.1.0a1` release; not yet published to PyPI:
+
+- [x] Non-mutating `Table.with_title()`, `with_source()`, and `with_footnote()` helpers — [#20](https://github.com/mbagalman/proctab/issues/20)
+- [x] Bare-string values shorthand: `values="revenue"` means `values={"revenue": ["sum"]}` — [#21](https://github.com/mbagalman/proctab/issues/21)
+- [x] Ordered tuple-list values syntax — [#22](https://github.com/mbagalman/proctab/issues/22). Decided: not added for v0.2; ordered mappings stay the multi-metric form. See [TABULATE_API.md](docs/TABULATE_API.md#decision-no-tuple-list-values-syntax-in-v02).
+
+Among the remaining work, the rows marked Independent can start at any time.
+Weight semantics (#5) and the statistics result contract (#8) can be designed
+separately.
 
 ## Parked / Maybe Later
 
