@@ -1,500 +1,233 @@
-# `tabulate()` — API Design Memo (v0.1)
+# `tabulate()`
 
-> Companion to [VISION.md](VISION.md), [TABLE_MODEL.md](TABLE_MODEL.md),
-> and [FREQ_API.md](FREQ_API.md). Goal: lock the user-facing argument
-> shape and behavior of `tabulate()` before writing implementation
-> code. Once locked, the proposed [Implementation Tickets](#implementation-tickets-proposed)
-> migrate to [ROADMAP.md](../ROADMAP.md).
+Summary statistics of numeric columns, grouped by one or two row dimensions
+and optionally one column dimension, with subtotals and a grand total.
 
-## Scope
+```python
+import pandas as pd
+import proctab as pt
 
-What `tabulate()` does in v0.1:
+sales = pd.DataFrame(
+    {
+        "region": ["West", "West", "West", "East", "East", "East"],
+        "quarter": ["Q1", "Q2", "Q1", "Q1", "Q2", "Q2"],
+        "revenue": [120.0, 180.0, 90.0, 200.0, 60.0, 150.0],
+    }
+)
 
-- Multi-dimensional summary tables with nested row and column dimensions.
-- 1–2 row dims, 0–1 column dim (cap for v0.1; lifted in v0.2).
-- Multiple statistics per value column (`sum`, `mean`, `count`, `min`,
-  `max`, `median`).
-- Subtotals at user-specified row-dim levels.
-- Grand total row and column.
-- Sparse column-axis leaves: only requested `(metric, stat)` combinations
-  produce leaves; the col tree is not a full Cartesian product.
-- Returns a [`Table`](TABLE_MODEL.md).
-- Accepts pandas or polars (eager) DataFrames as input.
+table = pt.tabulate(
+    sales,
+    rows="region",
+    cols="quarter",
+    values={"revenue": ["sum", "mean"]},
+)
+print(table.to_text())
+```
 
-What it does NOT do in v0.1 (deferred per [ROADMAP.md](../ROADMAP.md)):
+```text
+                           Q1                      Q2                    Total
+                        revenue                 revenue                 revenue
+                    sum         mean        sum         mean        sum         mean
+────────────────────────────────────────────────────────────────────────────────────────
+East                     200      200.00         210      105.00         410      136.67
+West                     210      105.00         180      180.00         390      130.00
+────────────────────────────────────────────────────────────────────────────────────────
+Total                    410      136.67         390      130.00         800      133.33
+```
 
-- Three-or-more row or column dims — raises `ValueError` pointing to v0.2.
-- Weighted statistics — `weight=` reserved, raises `NotImplementedError`.
-- Statistical tests — `test=` reserved, raises `NotImplementedError`.
-- Custom statistic functions or aliases — the v0.1 stat name set is fixed.
-- Column-axis subtotals — wide-table layout decisions deserve their own
-  design pass.
-- Per-dim `observed` override — v0.1 is a single global flag, like `freq()`.
-- Stacked-stats-in-cell layout — sub-columns only, per
-  [TABLE_MODEL.md](TABLE_MODEL.md).
+For a walk-through with subtotals, see the
+[worked examples](WORKED_EXAMPLES.md#2-sales-summaries-subtotals-and-a-grand-total).
 
 ## Signature
 
 ```python
-def tabulate(
-    data,                                         # pandas | polars DataFrame
+pt.tabulate(
+    data,
     *,
-    rows: str | Sequence[str],                    # required, 1–2 dim names
-    cols: str | Sequence[str] = (),               # 0–1 dim names
-    values: Mapping[str, str | Sequence[str]],    # required, {metric: stat | [stat, ...]}
-    subtotals: str | Sequence[str] | None = None, # row dim(s) to subtotal at
-    totals: bool = True,                          # grand total row always; total col only when cols is non-empty
-    observed: bool = True,                        # see TABLE_MODEL axis policy
-    dropna: bool = False,                         # drop nulls in grouping cols
-    levels: Mapping[str, Sequence[Any]] | None = None,
-    label: Mapping[str, str] | None = None,
-    weight: Mapping[str, str] | None = None,      # RESERVED (v0.2)
-    test: str | None = None,                      # RESERVED (v0.2)
-) -> Table:
-```
-
-All arguments after `data` are keyword-only. `rows` and `values` are
-required; the rest have defaults.
-
-### Argument shapes
-
-```python
-# One row dim, one col dim, one metric, one stat
-pt.tabulate(df, rows="region", cols="quarter", values={"revenue": "sum"})
-
-# Equivalent — list form for the stat
-pt.tabulate(df, rows="region", cols="quarter", values={"revenue": ["sum"]})
-
-# Two row dims, no col dim — pure row-grouped sums
-pt.tabulate(df, rows=["region", "product"], values={"revenue": ["sum", "mean"]})
-
-# Two row dims, one col dim, multiple stats per metric, subtotals + totals
-pt.tabulate(
-    df,
-    rows=["region", "product"],
-    cols="quarter",
-    values={"revenue": ["sum", "mean"], "margin": ["mean"]},
-    subtotals="region",
+    rows,
+    values,
+    cols=(),
+    subtotals=None,
     totals=True,
+    observed=True,
+    dropna=False,
+    levels=None,
+    label=None,
 )
 ```
 
-`rows` and `cols` accept either a single string or a list/tuple. Mixing
-forms in one argument raises `TypeError` (matching `freq()`'s convention).
+Every argument after `data` must be passed by keyword. `rows` and `values`
+are required. It returns a [`Table`](TABLE_MODEL.md).
 
-### Bare metric shorthand (v0.2 development)
+| Argument | Meaning |
+| --- | --- |
+| `data` | A pandas DataFrame or an eager Polars DataFrame. A Polars `LazyFrame` raises `TypeError`; call `.collect()` first. |
+| `rows` | One or two column names to group rows by: `"region"` or `["region", "product"]`. With two, the second nests under the first. |
+| `cols` | Zero or one column name to spread across the columns. |
+| `values` | Which numeric columns to summarize and how. See [`values=`](#values). |
+| `subtotals` | A row dimension to subtotal at. See [Subtotals and totals](#subtotals-and-totals). |
+| `totals` | Include the grand total row, and the Total column when `cols` is set. Default `True`. |
+| `observed` | `True` (default) shows only categories that occur in the data. `False` shows every category listed in `levels=`. |
+| `dropna` | `False` (default) groups nulls in a row or column dimension under "Missing". `True` drops those records. |
+| `levels` | Category order and domain per dimension, such as `{"region": ["West", "East"]}`. |
+| `label` | Display names for dimension columns, such as `{"region": "Sales Region"}`. |
 
-In a checkout containing the v0.2 shorthand, `values="revenue"` means
-`values={"revenue": ["sum"]}`:
+`weight=` and `test=` are reserved for weighted statistics and statistical
+tests. Passing either raises `NotImplementedError`. See the
+[roadmap](../ROADMAP.md#planned-for-v02).
 
-```python
-pt.tabulate(df, rows="region", values="revenue")
-```
+## `values=`
 
-The shorthand follows the same validation and aggregation pipeline as the
-mapping form. It does not select mean or count automatically. Empty and
-reserved metric names are rejected, and a missing source column raises
-`KeyError`. Existing mappings retain their explicit statistics and order.
-Tuple-list forms remain a separate design question. This addition is not
-part of the original v0.1 signature above.
-
-### What it returns
-
-A `Table` whose:
-- `row_axis.dims` is the row-dim list (length 1 or 2).
-- `col_axis.dims` is `cols` followed by `_metric` and `_stat` synthetic
-  dims (so 2–3 dims for v0.1: at most 1 user col + 2 synthetic).
-- `body` holds the computed statistic values.
-- `value_kinds` / `formats` set per-col-leaf based on the requested
-  `(metric, stat)` combination.
-
-### Ordering contract for `values=`
-
-Output column order is part of the v0.1 product, not an implementation
-detail. The mapping `values={metric: [stat, ...]}` defines the order
-as follows:
-
-- **Metric order** = the mapping's insertion order (Python 3.7+
-  dicts preserve insertion order; this is the user-visible contract).
-- **Stat order within a metric** = the user's list order.
-- **Column hierarchy is `user cols → _metric → _stat`; `_stat` is
-  the innermost dimension.** So the flat leaf sequence under each
-  user-col category is:
-  `(metric₀, stat₀,₀), (metric₀, stat₀,₁), …, (metric₁, stat₁,₀), …`
-
-This rules out interleaved metric-stat layouts (e.g., revenue-sum,
-margin-mean, revenue-mean) — see the tuple-list decision below.
-
-### Decision: no tuple-list `values=` syntax in v0.2
-
-Resolution of [#22](https://github.com/mbagalman/proctab/issues/22): retain
-the insertion-ordered mapping as the multi-metric input form. Do not add
-`values=[(metric, stat), ...]` in v0.2. The separate bare-string shorthand
-proposal (#21) does not change this ordering decision.
-
-An ordered mapping already expresses every supported metric-grouped order:
+A mapping from metric column to one statistic or a list of statistics:
 
 ```python
-values = {"revenue": ["sum", "mean"], "margin": ["mean"]}
-# Leaf order: revenue/sum, revenue/mean, margin/mean.
+values={"revenue": "sum"}
+values={"revenue": ["sum", "mean"]}
+values={"revenue": ["sum", "mean"], "margin": ["mean"]}
 ```
 
-Put `margin` first to display its group first, or reverse the revenue stat
-list to display its mean before its sum. No additional input form is needed.
-
-The proposed interleaving example is different:
+A bare column name is shorthand for its sum (unreleased; on `main` only):
 
 ```python
-# Proposed syntax only; deliberately unsupported:
-values = [("revenue", "sum"), ("margin", "mean"), ("revenue", "mean")]
+values="revenue"   # same as values={"revenue": ["sum"]}
 ```
 
-Preserving this pair order would require two separated revenue groups or
-a different column hierarchy. The current axis builder groups by metric,
-and body assembly assumes metric-grouped columns. This is a layout feature,
-not just an argument-normalization shortcut. Regrouping the pairs silently
-would instead discard the ordering that motivated the new syntax.
+### Statistics
 
-| Candidate | Consequence | Decision |
+Names are case-sensitive.
+
+| Name | Result | Displayed as |
 | --- | --- | --- |
-| Ordered mapping | Explicit metric order and per-metric stat order; matches the axis model | Retain |
-| Tuple list restricted to contiguous metric groups | Adds validation and another spelling without another supported layout | Reject for v0.2 |
-| Tuple list with silent regrouping | Makes the requested pair order misleading | Reject |
-| Tuple list preserving arbitrary pair order | Requires a separately designed column-layout/body-order contract | Defer until that layout has a demonstrated use case |
+| `sum` | Sum of the non-null values | `1,234` |
+| `mean` | Arithmetic mean of the non-null values | `1,234.50` |
+| `count` | Number of non-null values of the metric. This is not the number of records. | `1,234` |
+| `min` | Smallest non-null value | `1,234` |
+| `max` | Largest non-null value | `1,234` |
+| `median` | Median of the non-null values | `1,234.50` |
 
-Duplicate handling remains explicit. `{"revenue": ["sum", "sum"]}`
-raises `ValueError`: identical metric/stat pairs cannot produce distinct
-leaf paths. Repeated metric keys in a Python dict literal are overwritten
-by Python before proctab sees the mapping; combine the statistics under one
-key instead. A tuple list containing repeated pairs is rejected as an
-unsupported input type, rather than deduplicated or combined.
+The display formats are fixed for now. `sum`, `min`, and `max` round to
+whole numbers on screen; the stored values keep full precision.
 
-Validation stays unchanged: top-level lists/tuples of metric/stat pairs
-raise `TypeError`; mapping keys must be non-empty, non-reserved metric
-names, and stat values must be valid names or non-empty lists/tuples of
-valid names. Missing source metrics still raise `KeyError` through the
-public API. A tuple of stats inside a mapping (for example,
-`{"revenue": ("sum", "mean")}`) remains supported and is distinct from
-the rejected top-level tuple-list form.
+### Column order
 
-No implementation follow-up is needed for this decision. Revisit it only
-alongside a scoped layout proposal that defines repeated metric headers,
-unique leaf identities, numeric-column alignment, and renderer/export
-behavior. Changing argument syntax alone must not promise interleaving.
+Columns appear in the order you write them. Metrics follow the order of the
+mapping, and each metric's statistics follow the order of its list. All of a
+metric's statistics sit together under that metric's header, so
+`{"revenue": ["sum", "mean"], "margin": ["mean"]}` gives revenue sum, revenue
+mean, margin mean.
 
-## Stat Set (v0.1)
+When `cols` is set, that whole group repeats under each column category.
 
-`values` accepts the following stat names (case-sensitive):
+Statistics of different metrics cannot be interleaved, and a list of
+`(metric, statistic)` pairs is not accepted.
 
-| Stat       | Computation                                       | NaN handling           | Default format |
-|------------|---------------------------------------------------|------------------------|----------------|
-| `sum`      | Sum of values                                     | Nulls skipped          | `"{:,.0f}"`    |
-| `mean`     | Arithmetic mean                                   | Nulls skipped (num + denom) | `"{:,.2f}"` |
-| `count`    | Count of non-null values                          | Counts non-null only   | `"{:,.0f}"`    |
-| `min`      | Minimum                                           | Nulls skipped          | `"{:,.0f}"`    |
-| `max`      | Maximum                                           | Nulls skipped          | `"{:,.0f}"`    |
-| `median`   | Median (50th percentile)                          | Nulls skipped          | `"{:,.2f}"`    |
+## Subtotals and totals
 
-Default formats are starting points; the user can override per-cell-leaf
-in a later API enhancement (v0.2).
-
-Unrecognized stat names raise `ValueError` listing the v0.1 set.
-`"weighted_mean"` specifically raises `NotImplementedError` referencing
-the `weight=` kwarg planned for v0.2.
-
-## Subtotals
-
-`subtotals` names the row dim(s) at whose level breaks a subtotal row is
-inserted.
-
-```python
-rows=["region", "product"]
-
-subtotals=None              # no subtotals (only grand total if totals=True)
-subtotals="region"          # subtotal row at each region break — consolidates
-                            # all products within that region
-subtotals=["region"]        # same as above (single-element list)
-```
-
-Mechanics: a subtotal at dim `i` collapses dims `i+1..n`. So for
-`rows=["region", "product"]`, `subtotals="region"` produces a "West
-Subtotal" row that aggregates across all products within West. Path:
-`(Category("West"), SubtotalMarker(at_dim="product"))` — matches
-[TABLE_MODEL.md](TABLE_MODEL.md#node-the-axis-tree)'s positional invariant.
-
-Validation:
-- `subtotals` names must all appear in `rows`. Otherwise `ValueError`.
-- Subtotals at the innermost row dim are tautological (each leaf row
-  IS already that dim's value); v0.1 raises `ValueError`. Warnings would
-  silently no-op in notebooks and batch reports, which is a poor way to
-  teach the API.
-
-Col-axis subtotals are not supported in v0.1.
-
-## Defaults and Overrides
-
-| Behavior                       | Default          | Override                              | Notes                                                  |
-|--------------------------------|------------------|---------------------------------------|--------------------------------------------------------|
-| Grand total row                | included         | `totals=False`                        | Added when `totals=True` AND there is at least one row leaf (data-driven or via `levels=`); suppressed for fully-empty row axis |
-| Grand total column             | included iff `cols` non-empty | `totals=False`           | Suppressed when `cols=()` (no synthetic "All" col); also suppressed when no col leaves exist |
-| Row-dim subtotals              | none             | `subtotals="region"` (etc.)           | Per-axis; col subtotals are v0.2                       |
-| Observed categories only       | yes              | `observed=False`                      | Global; per-dim is v0.2                                |
-| Null grouping values           | "Missing" category | `dropna=True`                       | Per [TABLE_MODEL null policy](TABLE_MODEL.md#null-handling-policy-v01) |
-| Null measured values           | skipped per stat | n/a in v0.1                           | Numeric nulls handled by NaN-aware stat impls          |
-| Category domain                | inferred         | `levels={"region": [...]}`            | Required for `observed=False`                          |
-| Display labels for dims        | column name      | `label={"region": "Sales Region"}`    | Row-dim labels render in the corner cell (all renderers); col-dim labels stored for v0.2 (DIMENSION_LABELS.md) |
-
-## Null Handling
-
-Same policy as [FREQ_API.md null handling](FREQ_API.md#null-handling) for
-grouping columns:
-
-- Null in a row/col grouping column → synthetic `Category(value=None,
-  label="Missing")` appended to that dim (unless `dropna=True`).
-- The same logic applies whether categories come from observed data or
-  from `levels=`.
-
-For VALUE columns (the metrics being aggregated):
-
-- Numeric nulls are skipped by the stat (matches pandas / SQL default).
-- A cell whose stat receives only null values gets
-  `MissingReason.NULL`.
-- A cell where no source records contributed (zero-row group) gets
-  `MissingReason.EMPTY` — same convention as `freq()`.
-
-## `observed=True/False`
-
-Same as [FREQ_API observed](FREQ_API.md#observedtruefalse): global flag in
-v0.1, applies to all grouping dims. `observed=False` requires `levels=`
-for every key without a Categorical/Enum dtype (which v0.1 doesn't yet
-auto-detect).
-
-## Worked Examples
-
-### Example A — pure row-grouped sums (no col dim)
+With two row dimensions, `subtotals` adds a subtotal row after each category
+of the outer dimension:
 
 ```python
 pt.tabulate(
-    df, rows="region",
-    values={"revenue": ["sum", "mean"]},
-)
-```
-
-- `row_axis.dims = (region,)`
-- `col_axis.dims = (_metric, _stat)`
-- Col leaves: `(revenue, sum)`, `(revenue, mean)`
-- Body shape: `(n_regions + 1, 2)` with `totals=True`
-
-### Example B — single row dim, single col dim, single stat
-
-```python
-pt.tabulate(
-    df, rows="region", cols="quarter",
-    values={"revenue": ["sum"]},
-)
-```
-
-- `row_axis.dims = (region,)`
-- `col_axis.dims = (quarter, _metric, _stat)`
-- Col leaves: 1 per quarter × 1 metric × 1 stat = n_quarters
-- Body shape: `(n_regions + 1, (n_quarters + 1) * 1)` with `totals=True`
-
-### Example C — the full Example 2 from VISION
-
-The hand-built [example_2_tabulate](../src/proctab/examples.py) fixture
-shows the target structure for:
-
-```python
-pt.tabulate(
-    df,
+    sales,
     rows=["region", "product"],
-    cols="quarter",
-    values={"revenue": ["sum", "mean"], "margin": ["mean"]},  # was "weighted_mean" in VISION; weighted is v0.2
+    values={"revenue": ["sum", "mean"]},
     subtotals="region",
-    totals=True,
 )
 ```
 
-- `row_axis.dims = (region, product)` with nested West/East branches +
-  per-region subtotal leaves + Grand Total leaf.
-- `col_axis.dims = (quarter, _metric, _stat)` with **sparse** leaves:
-  under each quarter, Revenue spans 2 stats (Sum, Mean) and Margin
-  spans 1 (Mean). No `(Revenue, …other)` or `(Margin, …other)` slots.
-- Body shape: `(2 regions × 2 products + 2 subtotals + 1 grand total,
-  4 quarters × 3 stat-leaves + 1 Total col × 3) = (7, 15)`.
+This adds a "West Subtotal" row covering every product in West, and so on.
+`subtotals` must name the outer row dimension. Naming the inner one raises
+`ValueError`, because each row is already that dimension's value.
 
-**On the fixture:** the existing [example_2_tabulate](../src/proctab/examples.py)
-uses `weighted_mean`, which v0.1 doesn't support. Don't mutate that
-fixture — keep it as the "future target" the VISION promised. The
-tabulate integration tests (T7) will use a separate v0.1-clean
-fixture (e.g., `example_2_tabulate_v01()`) that's structurally the
-same but substitutes `mean` for the margin stat.
+`totals=True` adds a grand total row. When `cols` is set it also adds a Total
+column. There are no subtotals across columns.
 
-## Edge-Case Behavior (v0.1)
+### Subtotals and totals are computed from the source records
 
-- **Three-or-more row dims** → `ValueError("tabulate() supports 1–2 row
-  dims in v0.1; got N. v0.2 will lift this cap.")`
-- **Two-or-more col dims** → similar `ValueError`.
-- **No rows** (`rows=()`) → `ValueError("tabulate() requires at least one
-  row dim.")`.
-- **No values** (`values={}` or omitted) → `ValueError("tabulate()
-  requires at least one metric in values=.")`.
-- **Empty stat list for a metric** (`{"revenue": []}`) → `ValueError`.
-- **Unknown stat name** → `ValueError` listing supported stats.
-- **`"weighted_mean"` requested** → `NotImplementedError` referencing
-  v0.2 `weight=` kwarg.
-- **`subtotals` names a dim not in `rows`** → `ValueError`.
-- **`subtotals` names the innermost row dim** → `ValueError`:
+A subtotal mean is the mean of all records in the group. It is not the
+average of the means shown above it. The same applies to `median`, `min`,
+`max`, and `count`. This is why a subtotal can differ from what you would get
+by combining the displayed rows, and it is the correct figure. The
+[worked example](WORKED_EXAMPLES.md#2-sales-summaries-subtotals-and-a-grand-total)
+shows a case with the arithmetic.
 
-      subtotals='product' is the innermost row dim and would duplicate
-      leaf rows. Use a non-innermost dim (e.g., 'region') or omit
-      subtotals.
-- **Value column doesn't exist** → `KeyError`.
-- **Value column is non-numeric and a numeric stat is requested** →
-  engine-level error surfaces (we don't pre-validate dtype in v0.1).
-- **Empty DataFrame** → empty `Table` (no leaves, body shape with
-  appropriate zero dims). Grand total row / col are suppressed because
-  there's nothing to total.
-- **Empty data + `observed=False` + `levels=`** → row axis has the
-  user-supplied category leaves (each with all-`EMPTY` cells); grand
-  total row is included because row leaves exist (the leaves came from
-  `levels=`, not from observed data).
-- **`weight=` or `test=` supplied** → `NotImplementedError` with v0.2
-  references (mirroring `freq()`).
+## Category order, `levels=`, and `observed=`
 
-## Recommended Decisions
+Without `levels=`, categories appear in sorted order.
 
-1. **Keyword-only args after `data`.** `tabulate()` has more args than
-   `freq()`; keyword forces clarity at the call site. Matches the VISION
-   sketch. **Confidence: high.**
-2. **`rows` and `values` are required (no defaults).** Anything else has
-   defaults. Pythonic required-keyword-only signature. **Confidence: high.**
-3. **v0.1 dim caps: 1–2 rows, 0–1 cols.** Matches Example 2's shape.
-   Lifting to N requires renderer / Excel-cell-merging design that's
-   bigger than v0.1 scope. **Confidence: high — explicit v0.2 promise.**
-4. **v0.1 stat set: sum / mean / count / min / max / median.** Covers
-   ~90% of executive-table needs. NaN-aware semantics match pandas / SQL
-   defaults. **Confidence: high.**
-5. **`subtotals=None` default.** Subtotals are useful but visually heavy;
-   require explicit opt-in. **Confidence: high.**
-6. **Subtotals named at the innermost row dim → `ValueError`.** Silent
-   no-ops get lost in notebooks / batch reports; a clear error teaches
-   the API faster. (Reviewer call; I initially leaned lenient — the
-   warning-driven alternative has the wrong failure mode for a library
-   that aims to produce trustworthy executive output.) **Confidence: high.**
-7. **Col-axis subtotals deferred to v0.2.** Wide tables with col
-   subtotals get visually messy; deserves its own design pass.
-   **Confidence: high.**
-8. **Col-axis layout fixed for v0.1: `user_cols → _metric → _stat`.**
-   Layout customization (e.g., stat outermost) is v0.2. **Confidence: high.**
-9. **Reserve `weight=` and `test=` kwargs now; raise NotImplementedError.**
-   Same pattern as `freq()`. **Confidence: high.**
-10. **`"weighted_mean"` as a stat NAME raises NotImplementedError.** The
-    VISION's `"weighted_mean(weight=units)"` string-spec is not the v0.1
-    API; users requesting weighted stats are told to wait for v0.2's
-    `weight=` kwarg. **Confidence: high.**
+`levels=` sets the display order for the dimensions it names. It also limits
+the table to the listed categories: records with any other value are left
+out, including from subtotals and totals.
 
-## Open Questions
+To show a category that has no records, list it in `levels=` and pass
+`observed=False`. `observed=False` requires `levels=` for every row and
+column dimension. proctab does not yet read the category list from a pandas
+`Categorical` or Polars `Enum` column.
 
-1. **Per-cell format override API.** Should v0.1 accept
-   `formats={("revenue", "sum"): "${:,.0f}"}` for per-(metric, stat)
-   formatting? Or keep v0.1 with built-in defaults only and add
-   customization in v0.2? **Recommend: defaults only in v0.1.**
-2. ~~**Inner-dim subtotal: warn or raise?**~~ Resolved: raise. See
-   Recommended Decision 6.
-3. **`count` semantics — count of non-null in the value column, or
-   count of rows in the group?** Pandas `.count()` is non-null-only;
-   `.size()` is row count. For tabulate, count of non-null values is
-   more useful (it's a per-stat count, not a per-group count).
-   **Recommend: non-null only — matches pandas `.count()`.**
-4. ~~**Empty `cols=()` behavior — synthesize an "All" col group?**~~
-   Resolved: no synthesis. See the [Defaults and Overrides](#defaults-and-overrides)
-   table — when `cols=()`, the grand total column is suppressed too.
-5. ~~**Should `values=` accept a list of `(metric, stat)` tuples?**~~
-   Resolved for v0.2: no. Keep ordered mappings; arbitrary interleaving
-   requires a column-layout design, not another input spelling. See
-   [the decision and examples](#decision-no-tuple-list-values-syntax-in-v02).
+## Nulls and blank cells
 
-## Implementation Tickets (proposed)
+**Nulls in a row or column dimension.** These records are grouped under a
+"Missing" category, shown last. Pass `dropna=True` to drop them.
 
-These migrate to [ROADMAP.md](../ROADMAP.md) once this memo is locked.
+**Nulls in a metric.** Every statistic skips them. A mean is taken over the
+non-null values only.
 
-1. **`TabSpec` dataclass.** Internal parsed-args representation (rows,
-   cols, values_spec [as ordered list of (metric, stat) pairs after
-   parsing], subtotals, totals, observed, dropna, levels, label).
-2. **`_parse_tabulate_args()`.** Validate rows/cols/values shape and
-   stat names; normalize key forms; check subtotals subset; reject
-   reserved kwargs; surface a clear error for `"weighted_mean"`.
-   Also normalize each `values[metric]` entry: accept a bare string
-   (`{"revenue": "sum"}`) or a list/tuple of strings
-   (`{"revenue": ["sum", "mean"]}`); store internally as a tuple of
-   stat names. Reject any other type with `TypeError`. Note that
-   `isinstance(stat, Sequence)` would match a string — same str-first
-   check pattern as `freq()`'s key parser.
-3. **Stat-function registry.** Module-level dict mapping
-   `{"sum": <impl>, "mean": <impl>, ...}` to narwhals expressions. v0.1
-   uses NaN-aware variants.
-4. **Aggregation kernel.**
-   - **T4a.** Data-cell aggregation: build the narwhals `group_by(rows + cols)`
-     + `.agg(...)` expression for every requested `(metric, stat)`;
-     materialize into a `(n_row_groups × n_col_groups, n_stat_leaves)`
-     numpy block; then permute into the final body shape.
-   - **T4b.** Subtotals + grand total: additional groupby passes (one
-     per subtotal level + one for grand total) computed FROM SOURCE
-     (not by summing leaf cells — required for correctness on
-     non-additive stats like mean/median).
-   - **T4c.** MissingReason assignment per the [TABLE_MODEL null
-     policy](TABLE_MODEL.md#null-handling-policy-v01). Crucially, to
-     distinguish `EMPTY` from `NULL` per cell, the kernel needs TWO
-     companion signals from the aggregation pass, computed for every
-     group regardless of which stats were requested:
-     - **row count per group** (`nw.len()` in the agg) — if 0, the cell
-       gets `EMPTY` (no source records contributed).
-     - **non-null count per `(group, metric)`** (`nw.col(metric).count()`
-       for each metric in `values`) — if 0 but row count > 0, the cell
-       gets `NULL` (records existed but the metric was all-null).
+Cells that have no number show a marker instead:
 
-     Without both signals, `sum` on an all-null group looks like a real
-     zero (pandas / polars return 0 by default with `skipna=True`), and
-     we cannot tell EMPTY from NULL from a legitimate-but-zero result.
-     This is the most subtle implementation risk in tabulate's kernel.
+| Cell shows | Meaning |
+| --- | --- |
+| blank | No records fall in this combination. |
+| `·` | Records exist, but every value of the metric is null. |
 
-     Per-cell priority (after both signals are computed):
-     1. row_count == 0 → `EMPTY`
-     2. nonnull_count[metric] == 0 → `NULL`
-     3. stat-specific div-by-zero (e.g., mean with effective n == 0) →
-        `NOT_APPLICABLE`
-     4. otherwise → `PRESENT`
-5. **Axis construction (`build_tabulate_axes`).** Multi-dim row tree
-   with subtotal/total marker leaves; multi-dim col tree with sparse
-   `(metric, stat)` leaves under each user col category; honors
-   `spec.label` for Dimension display names. Calls `Axis.validate()`
-   on output.
-6. **Public `tabulate()`.** Wire spec → wrap → aggregate → axes → Table.
-7. **Integration tests against a v0.1-clean fixture.** Add a new
-   `example_2_tabulate_v01()` to `examples.py` (structurally identical
-   to `example_2_tabulate` but with `mean` substituted for
-   `weighted_mean` on margin). The original fixture stays as the
-   "future target." Tests run on pandas + polars.
-8. **Edge-case tests.** Cap violations (3+ rows, 2+ cols), unknown
-   stat name, empty values, subtotals-not-in-rows, reserved kwargs,
-   empty df, null grouping cols + dropna both ways, observed=False +
-   levels=, all-null value column.
+`count` is the exception to the second row: with records present and every
+value null, it shows `0`, which is the true count. `sum` shows `·` in that
+case, not `0`, so a group with no data cannot be mistaken for a group that
+sums to zero.
 
-The order matters: T1–T2 are pure Python + testable in isolation; T3 is
-shared infrastructure; T4 is the math (split into 4a/4b/4c because most
-subtle bugs will live in T4b's subtotal computation — non-additive
-stats require fresh source aggregations); T5–T6 wire the structure;
-T7–T8 validate against the locked references.
+The markers and their codes are described under
+[missing cells](TABLE_MODEL.md#missing-cells).
 
-## Out of Scope (this memo)
+## Labels
 
-- `freq()` — its own memo ([FREQ_API.md](FREQ_API.md)) and complete.
-- Renderer **model** changes — none needed; `tabulate()` returns a
-  `Table` that satisfies the existing renderer contract. (Renderer
-  *polish* — e.g., the text renderer's column-width behavior on 15+
-  cols — is a separate renderer-side concern and not blocked by
-  tabulate.)
-- DataFrame export — Table-level concern, not tabulate-specific.
-- Custom stat function registration — v0.2.
-- Multi-stat layout customization (stat-outermost, etc.) — v0.2.
+`label={"region": "Sales Region"}` shows "Sales Region" in the top-left
+corner above the row labels, in text, HTML, and Excel output. With two row
+dimensions the corner shows both, such as `Sales Region / product`.
+
+Labels for the `cols` dimension are stored on the table but not rendered
+yet. Metric and statistic headers always show the column name and statistic
+name.
+
+## Limits
+
+- At most two row dimensions and one column dimension.
+- Subtotals on rows only.
+- A fixed set of six statistics, with fixed display formats.
+- `observed` applies to all dimensions at once.
+
+## Errors
+
+| Situation | Raises |
+| --- | --- |
+| `rows` empty, more than two row dimensions, or more than one column dimension | `ValueError` |
+| `values` empty, or a metric with an empty statistic list | `ValueError` |
+| Unknown statistic name | `ValueError`, listing the supported names |
+| The same statistic twice for one metric | `ValueError` |
+| `values` is a list of pairs, or any type other than a string or mapping | `TypeError` |
+| `"weighted_mean"` as a statistic, or `weight=` or `test=` supplied | `NotImplementedError` |
+| `subtotals` names a column not in `rows`, or the inner row dimension | `ValueError` |
+| A row, column, or metric column is not in `data` | `KeyError`, listing the available columns |
+| A column is named `_metric` or `_stat` | `ValueError`. These names are used for the generated header dimensions. Rename the column. |
+| `observed=False` without `levels=` for a dimension | `ValueError` |
+| `data` is not a pandas or eager Polars DataFrame | `TypeError` |
+| A column contains `Decimal("sNaN")` | `ValueError` naming the column and row |
+
+A non-numeric metric column is not checked in advance. The error comes from
+pandas or Polars and its wording varies.
+
+An empty DataFrame is not an error. It returns a table with no rows and no
+grand total.
+
+## Related pages
+
+- [The `Table` object](TABLE_MODEL.md): titles, export, and reading values.
+- [`freq()`](FREQ_API.md): counts and percentages of categorical columns.

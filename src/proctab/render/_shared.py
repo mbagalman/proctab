@@ -2,7 +2,7 @@
 
 The text, HTML, and Excel renderers each walk the same `Axis` trees and
 resolve the same corner label from the same locked spec
-(docs/DIMENSION_LABELS.md). Keeping one copy here means a spec change
+(docs/design/DIMENSION_LABELS.md). Keeping one copy here means a spec change
 lands in one place instead of drifting between three.
 
 Deliberately NOT shared: `_node_label`. Each renderer formats markers to
@@ -21,7 +21,7 @@ from proctab.model import Node, Table
 
 
 def corner_label(table: Table) -> str:
-    """Resolve the corner-cell text per docs/DIMENSION_LABELS.md.
+    """Resolve the corner-cell text per docs/design/DIMENSION_LABELS.md.
 
     Each row category dim resolves via ``table.labels[dim.name]`` (the
     post-construction override) falling back to ``Dimension.label``.

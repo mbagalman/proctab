@@ -418,7 +418,7 @@ class TestReservedSyntheticDimNames:
     """T9: reject user columns named `_metric` or `_stat`.
 
     Both names are reserved as internal col-axis dim names produced
-    by tabulate() — see TABULATE_API.md. A user column with those
+    by tabulate() — see docs/design/TABULATE_API.md. A user column with those
     exact names would collide with the synthetic dims when the
     output Table's col tree is built.
     """

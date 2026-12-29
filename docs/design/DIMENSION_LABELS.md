@@ -1,5 +1,11 @@
 # Dimension-Label Rendering (T5 memo)
 
+> **Internal design memo, not user documentation.** This records the
+> reasoning behind the v0.1 design. Its proposals, open questions, ticket
+> lists, and next steps are historical: most are resolved, and some details
+> have since changed. For supported behavior, read the
+> [user documentation](../TABLE_MODEL.md#titles-notes-and-labels).
+
 **Status: LOCKED (2026-08-16).** Option A; rules 1-4 as written
 (corner stays blank when no label resolves).
 

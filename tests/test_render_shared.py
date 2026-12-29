@@ -1,7 +1,7 @@
 """Unit tests for `proctab.render._shared`.
 
 These three helpers were duplicated byte-for-byte across the text, HTML,
-and Excel renderers (ROADMAP R3). Now that there is one copy, all three
+and Excel renderers (docs/design/V0_1_IMPLEMENTATION_LOG.md R3). Now that there is one copy, all three
 renderers depend on it, so the contract is pinned here directly rather
 than only through each renderer's output.
 """

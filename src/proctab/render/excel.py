@@ -1,7 +1,7 @@
 """Excel (.xlsx) renderer for proctab Tables.
 
 v0.1: single default theme, single sheet, written to a path on disk via
-openpyxl. See docs/EXCEL_RENDERER.md for the locked design memo.
+openpyxl. See docs/design/EXCEL_RENDERER.md for the locked design memo.
 
 Current state: complete (E1–E8). Format resolution (E1), sheet-name
 validation (E1), column header rendering with merged interior nodes
@@ -40,7 +40,7 @@ from proctab.render._shared import (
 )
 
 # ---------------------------------------------------------------------------
-# Format resolution (per docs/EXCEL_RENDERER.md#number-format-resolution).
+# Format resolution (per docs/design/EXCEL_RENDERER.md#number-format-resolution).
 # ---------------------------------------------------------------------------
 
 
@@ -96,7 +96,7 @@ _GENERAL = "General"
 def _resolve_excel_format(fmt: str | None, value_kind: ValueKind) -> str:
     """Resolve the Excel number format code for a single cell.
 
-    Priority (locked in docs/EXCEL_RENDERER.md#number-format-resolution):
+    Priority (locked in docs/design/EXCEL_RENDERER.md#number-format-resolution):
       1. Explicit `fmt` translates via `_FORMAT_TRANSLATIONS` when known.
       2. Per-`value_kind` default from `_KIND_DEFAULTS`.
       3. `"General"` final fallback for unknown kinds.
@@ -107,7 +107,7 @@ def _resolve_excel_format(fmt: str | None, value_kind: ValueKind) -> str:
 
 
 # ---------------------------------------------------------------------------
-# Sheet-name validation (per docs/EXCEL_RENDERER.md, "Frozen pane, column
+# Sheet-name validation (per docs/design/EXCEL_RENDERER.md, "Frozen pane, column
 # widths, sheet name" section).
 # ---------------------------------------------------------------------------
 
@@ -151,7 +151,7 @@ def _validate_sheet_name(name: str) -> None:
 
 @dataclass(frozen=True)
 class _Layout:
-    """Row/column-position variables per docs/EXCEL_RENDERER.md.
+    """Row/column-position variables per docs/design/EXCEL_RENDERER.md.
 
     Computed once per `render_excel` call and threaded to helper
     functions so layout math doesn't drift between sections.
@@ -415,12 +415,12 @@ def _write_thead(ws, col_axis, layout: _Layout, *,
                  corner_text: str = "") -> None:
     """Write column headers into rows `header_start..header_start + H - 1`.
 
-    Per docs/EXCEL_RENDERER.md, interior nodes that span multiple leaves
+    Per docs/design/EXCEL_RENDERER.md, interior nodes that span multiple leaves
     are emitted with merged cells across `node.span` columns; innermost-
     depth leaves are single cells. The top-left corner (column A on
     every header row) is left blank, except that the bottom corner cell
     carries `corner_text` (the resolved row-dim label, per
-    docs/DIMENSION_LABELS.md) when non-empty. Per-cell styling lands
+    docs/design/DIMENSION_LABELS.md) when non-empty. Per-cell styling lands
     in E5.
     """
     H = layout.H
@@ -501,7 +501,7 @@ def _write_tbody(ws, table: Table, layout: _Layout) -> int:
     (or `body_start - 1` if no rows were emitted), for E4 to anchor
     the source/footnote rows.
     """
-    # Empty Table edge case (per docs/EXCEL_RENDERER.md): zero leaves
+    # Empty Table edge case (per docs/design/EXCEL_RENDERER.md): zero leaves
     # on either axis → no body rows. The col-axis branch matters: a
     # 1×0 Table still has row nodes that would otherwise emit lone
     # column-A labels, which the memo explicitly excludes.
@@ -677,7 +677,7 @@ def render_excel(
     and footnote rows. Applies the default theme (Font / Border /
     Alignment per role + modifier), sets column widths, and freezes
     the title + header band + the row-label column. See
-    docs/EXCEL_RENDERER.md for the locked layout, format-code, and
+    docs/design/EXCEL_RENDERER.md for the locked layout, format-code, and
     styling contracts.
 
     `sheet` becomes the worksheet name; must satisfy Excel's rules

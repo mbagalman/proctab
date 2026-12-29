@@ -99,7 +99,7 @@ target-version = "py310"
 #
 # Beyond the core correctness families, rules are selected individually
 # and only where they catch a defect class this codebase can actually
-# hit (ROADMAP R6). Whole families are not enabled wholesale: the ones
+# hit (docs/design/V0_1_IMPLEMENTATION_LOG.md R6). Whole families are not enabled wholesale: the ones
 # considered and declined were dominated by judgement calls rather than
 # defects — PLR2004 (magic values, ~all of them test assertions), TRY003
 # (vanilla raise args, which the long explanatory error messages violate

@@ -1,7 +1,7 @@
 """HTML renderer for proctab Tables.
 
 v0.1: single default theme, two output modes (fragment / standalone).
-See docs/HTML_RENDERER.md for the locked design memo.
+See docs/design/HTML_RENDERER.md for the locked design memo.
 
 Includes format resolution, hierarchical headers and body rows, captions,
 source/footnote rows, default styling, and standalone document wrapping.
@@ -59,7 +59,7 @@ def _count_default_spec(value: object) -> str:
 def _resolve_format(value: object, fmt: str | None, value_kind: ValueKind) -> str:
     """Resolve display text for a single PRESENT cell.
 
-    Priority (locked in docs/HTML_RENDERER.md#format-resolution):
+    Priority (locked in docs/design/HTML_RENDERER.md#format-resolution):
       1. Explicit `fmt` wins when non-None.
       2. Per-`value_kind` renderer default.
       3. `"{:g}"` final fallback for unknown kinds.
@@ -271,7 +271,7 @@ def _corner_th(
     style = style_for(["proctab-corner"])
     if text:
         # A labeled corner is a real header for the row-label column
-        # (docs/DIMENSION_LABELS.md rule 4): scope="col", no aria-hidden.
+        # (docs/design/DIMENSION_LABELS.md rule 4): scope="col", no aria-hidden.
         return (
             f'<th{rowspan} scope="col" class="proctab-corner"{style}>'
             f"{_html.escape(text)}</th>"
@@ -522,7 +522,7 @@ def _render_tfoot(
 ) -> str:
     """Emit `<tfoot>` with source + footnote rows when meta supplies them.
 
-    Order matches the locked schematic in docs/HTML_RENDERER.md: a single
+    Order matches the locked schematic in docs/design/HTML_RENDERER.md: a single
     source row (prefixed "Source: ") followed by one footnote row per
     footnote. `<tfoot>` is omitted entirely when neither key is present.
     """
@@ -599,7 +599,7 @@ def _render_fragment(table: Table, *, style_for: StyleResolver) -> str:
 def _render_standalone(table: Table) -> str:
     """Wrap a class-only fragment in a full HTML5 document.
 
-    Layout per docs/HTML_RENDERER.md Standalone-mode schematic:
+    Layout per docs/design/HTML_RENDERER.md Standalone-mode schematic:
       <!DOCTYPE html>
       <html>
       <head>

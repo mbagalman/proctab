@@ -1,6 +1,6 @@
 """Tests for `Table.to_pandas()` / `Table.to_polars()` long-format export.
 
-Schema source: docs/TABLE_MODEL.md#dataframe-export.
+Schema source: docs/design/TABLE_MODEL.md#dataframe-export.
 
 Both engines build the same columnar dict via `_export._build_long_format_columns`,
 so per-cell content tests run primarily on the pandas path; the polars

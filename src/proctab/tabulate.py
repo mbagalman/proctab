@@ -1,4 +1,4 @@
-"""`tabulate()` — multi-dimensional summary tables. See TABULATE_API.md for design.
+"""`tabulate()` — multi-dimensional summary tables. See docs/design/TABULATE_API.md for design.
 
 Public entry point: `tabulate(data, *, rows, cols, values, ...)`.
 
@@ -64,7 +64,7 @@ NaN-aware by the engine's default semantics:
 - `sum`, `mean`, `min`, `max`, `median`: nulls are skipped.
 - `count`: returns the count of non-null values (NOT row count). Row
   count is computed separately via `nw.len()` in the aggregation kernel
-  to drive the EMPTY/NULL distinction per TABULATE_API.md T4c.
+  to drive the EMPTY/NULL distinction per docs/design/TABULATE_API.md T4c.
 
 Keys must stay in sync with `SUPPORTED_STATS`; an invariant test guards
 that pairing.
@@ -80,7 +80,7 @@ STAT_DEFAULTS: dict[str, tuple[ValueKind, str]] = {
     "median": ("median", "{:,.2f}"),
 }
 """Per-stat default `(value_kind, format_string)` pairs from
-TABULATE_API.md's stat table. T5 looks these up per col leaf to populate
+docs/design/TABULATE_API.md's stat table. T5 looks these up per col leaf to populate
 `TabulateAxes.value_kinds` and `.formats`. Keys must stay in sync with
 `SUPPORTED_STATS`."""
 
@@ -89,13 +89,13 @@ _RESERVED_DIM_NAMES = frozenset({"_metric", "_stat"})
 """Synthetic col-axis dim names produced internally by `tabulate()`.
 User columns with these exact names would collide with the synthetic
 dims when the col tree is built (`(user cols, _metric, _stat)` per
-TABULATE_API.md), so `_parse_tabulate_args` rejects them up front."""
+docs/design/TABULATE_API.md), so `_parse_tabulate_args` rejects them up front."""
 
 
 def _reject_reserved_names(names, *, arg_name: str) -> None:
     """Raise if any user-supplied dim name in `names` is reserved.
 
-    Reserved names are `_metric` and `_stat` — see TABULATE_API.md's
+    Reserved names are `_metric` and `_stat` — see docs/design/TABULATE_API.md's
     col-axis structure. Caller passes the kwarg name (`"rows"`,
     `"cols"`, `"values"`) so the error points at the offending input.
     """
@@ -719,7 +719,7 @@ class SectionResult:
 class TotalsResult:
     """Subtotal + grand-total aggregations computed FROM SOURCE.
 
-    Per TABULATE_API.md T4b, subtotals/totals cannot be derived by summing
+    Per docs/design/TABULATE_API.md T4b, subtotals/totals cannot be derived by summing
     leaf cells from T4a — non-additive stats (mean, median) require fresh
     groupby passes against the source. All entries here are independent
     aggregations.
@@ -1495,7 +1495,8 @@ def tabulate(
 ) -> Table:
     """Multi-dimensional summary table from a pandas or polars DataFrame.
 
-    See TABULATE_API.md for the full v0.1 design. Composes the T1–T5
+    See docs/TABULATE_API.md for the user reference and
+    docs/design/TABULATE_API.md for the v0.1 design. Composes the T1–T5
     internal pipeline; no business logic of its own.
 
     Args:
@@ -1525,7 +1526,7 @@ def tabulate(
         label: Optional display-name overrides for dim columns. Row-dim
             labels render in the corner cell of every built-in
             renderer; col-dim labels are stored on the model and render
-            in v0.2 (see docs/DIMENSION_LABELS.md).
+            in v0.2 (see docs/design/DIMENSION_LABELS.md).
         weight: RESERVED for weighted statistics in v0.2; raises
             NotImplementedError if non-None.
         test: RESERVED for statistical tests in v0.2; raises

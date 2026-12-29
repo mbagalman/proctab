@@ -3,8 +3,8 @@
 > **Archived concept note, not an implementation or API specification.**
 > The project is now `proctab`. This early brief includes future capabilities
 > such as weighted summaries and statistical tests that are not implemented
-> in v0.1. See the [README](../README.md),
-> [worked examples](WORKED_EXAMPLES.md), and [roadmap](../ROADMAP.md) for
+> in v0.1. See the [README](../../README.md),
+> [worked examples](../WORKED_EXAMPLES.md), and [roadmap](../../ROADMAP.md) for
 > current capabilities and planned work.
 
 Decision Tables / TABULATE + FREQ Package

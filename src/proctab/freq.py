@@ -1,4 +1,4 @@
-"""`freq()` — frequency tables and crosstabs. See FREQ_API.md for design.
+"""`freq()` — frequency tables and crosstabs. See docs/design/FREQ_API.md for design.
 
 Public entry point: `freq(data, *keys, **kwargs)`.
 
@@ -248,7 +248,7 @@ def aggregate_counts(nw_df: nw.DataFrame, spec: FreqSpec) -> CountResult:
 
     Engine-agnostic: works on whatever native frame the user wrapped via
     `proctab._engine.wrap()`. Honors `spec.dropna`, `spec.levels`, and
-    `spec.observed` as defined in FREQ_API.md.
+    `spec.observed` as defined in docs/design/FREQ_API.md.
 
     Raises `ValueError` if `spec.observed=False` and no explicit
     `spec.levels[key]` was supplied (Categorical/Enum dtype detection is
@@ -593,7 +593,7 @@ def build_axes(percents: PercentResult, spec: FreqSpec) -> AxisBuildResult:
     """Build validated row + col Axes from a `PercentResult` and spec.
 
     Calls `Axis.validate()` on both outputs, so a successful return means
-    the axes satisfy every TABLE_MODEL.md invariant — including the
+    the axes satisfy every docs/design/TABLE_MODEL.md invariant — including the
     positional-path / role-marker / span / depth checks. F6 can trust the
     Axis shapes without re-checking.
     """
@@ -769,7 +769,8 @@ def freq(
 ) -> Table:
     """Frequency table or two-way crosstab from a pandas or polars DataFrame.
 
-    See FREQ_API.md for the full design. Composes the F1–F5 internal
+    See docs/FREQ_API.md for the user reference and
+    docs/design/FREQ_API.md for the design. Composes the F1–F5 internal
     pipeline; no business logic of its own.
 
     Args:
@@ -790,7 +791,7 @@ def freq(
             (`{"region": "Sales Region"}`). Row-dim labels render in
             the corner cell of every built-in renderer; col-dim labels
             are stored on the model and render in v0.2 (see
-            docs/DIMENSION_LABELS.md).
+            docs/design/DIMENSION_LABELS.md).
         weight: RESERVED for weighted frequencies in v0.2; raises
             NotImplementedError if non-None.
         test: RESERVED for statistical tests (chi-square, Fisher's,

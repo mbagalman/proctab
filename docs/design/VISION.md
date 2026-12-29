@@ -6,9 +6,9 @@
 > implements `freq()`, `tabulate()`, and `Table`. The open questions and
 > next steps below include decisions and work already completed. Weighted
 > statistics and statistical tests in the sketches remain future work.
-> Start with the [README](../README.md) and
-> [worked examples](WORKED_EXAMPLES.md) for supported usage; see the
-> [roadmap](../ROADMAP.md) for implemented and planned work.
+> Start with the [README](../../README.md) and
+> [worked examples](../WORKED_EXAMPLES.md) for supported usage; see the
+> [roadmap](../../ROADMAP.md) for implemented and planned work.
 
 ## Vision
 

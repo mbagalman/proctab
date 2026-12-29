@@ -572,7 +572,7 @@ class TestTheadEmptyAxis:
 
 class TestTheadCornerCell:
     """Cross-cutting: column A on header rows stays blank unless a
-    row-dim label resolves (docs/DIMENSION_LABELS.md), in which case
+    row-dim label resolves (docs/design/DIMENSION_LABELS.md), in which case
     the bottom corner cell carries it."""
 
     @pytest.mark.parametrize(

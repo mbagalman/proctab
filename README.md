@@ -7,9 +7,9 @@ Executive-ready frequency tables and crosstabs from pandas and Polars data.
 > still change before a stable 1.0 release.
 >
 > **Development status:** the `main` branch is ahead of `0.1.0a1` and carries
-> unreleased v0.2 work (version `0.2.0.dev0`). Features described in the docs
-> as "v0.2 development" are available only from a source checkout, not from
-> the PyPI release.
+> unreleased v0.2 work (version `0.2.0.dev0`). Features the docs mark as
+> "unreleased" are available only from a source checkout, not from the PyPI
+> release.
 
 `proctab` turns business data into structured tables with counts, percentages,
 summary statistics, subtotals, and grand totals. Results are represented by a
@@ -128,14 +128,18 @@ later release and currently raise `NotImplementedError` when requested.
 
 ## Documentation
 
-The design and API contracts are documented in:
+- [Worked examples](https://github.com/mbagalman/proctab/blob/main/docs/WORKED_EXAMPLES.md): two complete examples with
+  output and interpretation.
+- [`freq()`](https://github.com/mbagalman/proctab/blob/main/docs/FREQ_API.md): frequency tables and crosstabs.
+- [`tabulate()`](https://github.com/mbagalman/proctab/blob/main/docs/TABULATE_API.md): summary tables, subtotals, and
+  totals.
+- [The `Table` object](https://github.com/mbagalman/proctab/blob/main/docs/TABLE_MODEL.md): titles and notes, missing
+  cells, and DataFrame export.
+- [HTML output](https://github.com/mbagalman/proctab/blob/main/docs/HTML_RENDERER.md) and
+  [Excel output](https://github.com/mbagalman/proctab/blob/main/docs/EXCEL_RENDERER.md).
+- [Roadmap](https://github.com/mbagalman/proctab/blob/main/ROADMAP.md): released, unreleased, and planned work.
 
-- [`docs/FREQ_API.md`](https://github.com/mbagalman/proctab/blob/main/docs/FREQ_API.md) — `freq()` behavior.
-- [`docs/TABULATE_API.md`](https://github.com/mbagalman/proctab/blob/main/docs/TABULATE_API.md) — `tabulate()` behavior.
-- [`docs/TABLE_MODEL.md`](https://github.com/mbagalman/proctab/blob/main/docs/TABLE_MODEL.md) — the structured `Table` model.
-- [`docs/HTML_RENDERER.md`](https://github.com/mbagalman/proctab/blob/main/docs/HTML_RENDERER.md) — HTML output.
-- [`docs/EXCEL_RENDERER.md`](https://github.com/mbagalman/proctab/blob/main/docs/EXCEL_RENDERER.md) — Excel output.
-- [`ROADMAP.md`](https://github.com/mbagalman/proctab/blob/main/ROADMAP.md) — shipped and planned work.
+The [documentation index](https://github.com/mbagalman/proctab/blob/main/docs/README.md) lists every page.
 
 ## Development
 
@@ -150,6 +154,10 @@ python -m ruff check .
 
 The test suite exercises pandas and Polars behavior, renderers, exports, and
 edge cases on Python 3.10 through 3.14 in CI.
+
+Design memos and the v0.1 development history are in
+[`docs/design/`](https://github.com/mbagalman/proctab/blob/main/docs/design/README.md). They are written for
+contributors and are not needed to use the library.
 
 ## License
 

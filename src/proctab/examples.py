@@ -1,4 +1,4 @@
-"""Hand-built Table fixtures for the worked examples in VISION.md.
+"""Hand-built Table fixtures for the worked examples in docs/design/VISION.md.
 
 These tables are constructed with literal values — no aggregation pipeline —
 to stress-test the data model. If any of these is annoying to build, the

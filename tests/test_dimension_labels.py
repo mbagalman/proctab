@@ -1,4 +1,4 @@
-"""T5a — dimension-label rendering per docs/DIMENSION_LABELS.md.
+"""T5a — dimension-label rendering per docs/design/DIMENSION_LABELS.md.
 
 Row-dim labels resolve via `table.labels[dim.name]` (post-construction
 override) falling back to `Dimension.label`, and render in the corner

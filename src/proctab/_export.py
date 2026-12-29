@@ -1,6 +1,6 @@
 """Long-format DataFrame export for `Table`.
 
-Schema is locked in docs/TABLE_MODEL.md#dataframe-export:
+Schema is locked in docs/design/TABLE_MODEL.md#dataframe-export:
 
   one column per row dim  → Category.value, or None for marker positions
   one column per col dim  → same

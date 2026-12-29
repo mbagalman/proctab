@@ -1,6 +1,6 @@
 """Pure data containers for the proctab table model.
 
-See ../../docs/TABLE_MODEL.md for the design rationale. This module defines
+See docs/design/TABLE_MODEL.md for the design rationale. This module defines
 the in-memory shape of a `Table` and the types it composes; it does NOT
 perform any aggregation, rendering, or DataFrame I/O.
 """
@@ -105,7 +105,7 @@ class Axis:
         return self.tree.leaves()
 
     def validate(self) -> None:
-        """Enforce TABLE_MODEL.md structural invariants on the entire axis tree.
+        """Enforce docs/design/TABLE_MODEL.md structural invariants on the entire axis tree.
 
         Checks performed on every node:
 
@@ -409,8 +409,9 @@ class Table:
         `sheet` becomes the worksheet name and must satisfy Excel's
         rules (1-31 characters, no `\\ / ? * [ ] :`); violations raise
         `ValueError` deterministically — even when openpyxl is absent.
-        See docs/EXCEL_RENDERER.md for the locked layout, format-code,
-        and styling contracts.
+        See docs/EXCEL_RENDERER.md for what the file contains; the
+        layout, format-code, and styling contracts are locked in
+        docs/design/EXCEL_RENDERER.md.
 
         openpyxl is an optional extra. Install via
         `pip install proctab[excel]`; a missing install raises

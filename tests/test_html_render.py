@@ -1,6 +1,6 @@
 """Tests for the HTML renderer (H1 + H2 + H3 + H4 + H5 + H6 + H7).
 
-Contract source: docs/HTML_RENDERER.md.
+Contract source: docs/design/HTML_RENDERER.md.
 
 Output is parsed with `xml.etree.ElementTree` rather than substring-matched,
 per the locked test approach in the memo's H8 ticket — structural errors

@@ -54,7 +54,7 @@ def render_text(table: Table, *, col_width: int = 12) -> str:
         out.write(corner.ljust(label_width).rstrip() + "\n")
     for d in range(1, n_header_levels + 1):
         # The innermost header line carries the corner label (rule 4 of
-        # docs/DIMENSION_LABELS.md); a blank corner keeps prior output.
+        # docs/design/DIMENSION_LABELS.md); a blank corner keeps prior output.
         gutter = (
             corner.ljust(label_width)
             if corner and d == n_header_levels

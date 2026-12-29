@@ -2,7 +2,7 @@
 
 Each stat is verified twice (pandas + polars) on numeric data and on
 data with nulls, confirming the NaN-skip semantics documented in
-TABULATE_API.md.
+docs/design/TABULATE_API.md.
 """
 
 from __future__ import annotations

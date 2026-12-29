@@ -217,10 +217,10 @@ region product  _value
   East       B   210.0
 ```
 
-### Compose presentation metadata (v0.2 development)
+### Compose presentation metadata (unreleased)
 
-In a checkout containing the v0.2 helpers, you can prepare a report without
-changing the original table:
+On `main`, you can prepare a report without changing the original table.
+These helpers are not in the `0.1.0a1` release.
 
 ```python
 report = (
@@ -241,8 +241,7 @@ for titles/sources and strings or sequences of strings for footnotes.
 
 `report` has its own copied metadata and labels, so editing its notes also
 leaves `revenue` unchanged. Its data arrays and axes are shared with
-`revenue`, however; treat that shared data as read-only. These helpers are
-planned for v0.2 and should not be assumed available in the `0.1.0a1` API.
+`revenue`, however; treat that shared data as read-only.
 
 ### Using Polars instead
 
@@ -264,3 +263,12 @@ sales = pl.DataFrame(
 Then use the same `pt.tabulate(...)` call above. `revenue.to_polars()`
 returns the long-format result as a Polars DataFrame. Input and output
 backends can differ, but each requested backend must be installed.
+
+## Reference
+
+- [`freq()`](FREQ_API.md) and [`tabulate()`](TABULATE_API.md) list every
+  argument and error.
+- [The `Table` object](TABLE_MODEL.md) covers titles, missing cells, and the
+  export schema.
+- [HTML output](HTML_RENDERER.md) and [Excel output](EXCEL_RENDERER.md)
+  describe what each file contains.
