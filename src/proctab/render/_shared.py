@@ -15,7 +15,8 @@ Internal — not part of the public API.
 
 from __future__ import annotations
 
-from collections.abc import Iterator
+from collections.abc import Iterator, Mapping
+from typing import Any
 
 from proctab.model import Node, Table
 
@@ -35,6 +36,21 @@ def corner_label(table: Table) -> str:
     return " / ".join(
         r or d.name for r, d in zip(resolved, dims, strict=True)
     )
+
+
+def footnotes(meta: Mapping[str, Any]) -> list[str]:
+    """Return ``meta["footnotes"]`` as a list of notes.
+
+    A bare string is one note, matching `Table.with_footnote`. Without
+    this, a renderer iterating the value would emit one line per
+    character. Missing or empty metadata yields an empty list.
+    """
+    notes = meta.get("footnotes")
+    if not notes:
+        return []
+    if isinstance(notes, str):
+        return [notes]
+    return list(notes)
 
 
 def nodes_at_depth(root: Node, depth: int) -> list[Node]:

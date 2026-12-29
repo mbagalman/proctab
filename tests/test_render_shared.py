@@ -20,7 +20,12 @@ from proctab.model import (
     Table,
     TotalMarker,
 )
-from proctab.render._shared import corner_label, nodes_at_depth, walk_nonroot
+from proctab.render._shared import (
+    corner_label,
+    footnotes,
+    nodes_at_depth,
+    walk_nonroot,
+)
 
 
 def _table(dims, *, labels=None):
@@ -162,3 +167,37 @@ class TestWalkNonroot:
     def test_empty_when_root_has_no_children(self):
         root = Node(path=(), depth=0, span=0, role="data")
         assert list(walk_nonroot(root)) == []
+
+
+class TestFootnotes:
+    """`meta["footnotes"]` normalisation shared by all three renderers."""
+
+    def test_missing_and_empty_yield_no_notes(self):
+        assert footnotes({}) == []
+        assert footnotes({"footnotes": None}) == []
+        assert footnotes({"footnotes": []}) == []
+        assert footnotes({"footnotes": ""}) == []
+
+    def test_bare_string_is_one_note(self):
+        assert footnotes({"footnotes": "Amounts in USD."}) == ["Amounts in USD."]
+
+    def test_sequences_are_copied_to_a_list(self):
+        notes = ("a", "b")
+        assert footnotes({"footnotes": notes}) == ["a", "b"]
+
+    def test_string_footnote_renders_as_one_note_everywhere(self, tmp_path):
+        openpyxl = pytest.importorskip("openpyxl")
+        from proctab.examples import example_1_one_way_freq
+
+        table = example_1_one_way_freq()
+        table.meta["footnotes"] = "Amounts in USD."
+
+        assert "  Amounts in USD.\n" in table.to_text()
+        assert table.to_html().count('<tr class="proctab-footnote">') == 1
+
+        path = tmp_path / "t.xlsx"
+        table.to_excel(path)
+        ws = openpyxl.load_workbook(path).active
+        column_a = [c.value for c in ws["A"]]
+        assert column_a.count("Amounts in USD.") == 1
+        assert "A" not in column_a

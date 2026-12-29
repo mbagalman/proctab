@@ -36,7 +36,7 @@ table.meta["source"] = "Sales ledger"
 table.meta["footnotes"] = ["Amounts in USD.", "Excludes returns."]
 ```
 
-`footnotes` must be a list of strings, even for a single note.
+`footnotes` is a list of strings. A single string is treated as one note.
 
 ### Without modifying the table (unreleased)
 

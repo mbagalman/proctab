@@ -38,6 +38,9 @@ from proctab.render._shared import (
     nodes_at_depth,
     walk_nonroot,
 )
+from proctab.render._shared import (
+    footnotes as _footnotes,
+)
 
 # ---------------------------------------------------------------------------
 # Format resolution (per docs/design/EXCEL_RENDERER.md#number-format-resolution).
@@ -614,7 +617,7 @@ def _write_tfoot(ws, table: Table, layout: _Layout, body_end: int) -> None:
     if not table.meta:
         return
     source = table.meta.get("source")
-    footnotes = table.meta.get("footnotes") or []
+    footnotes = _footnotes(table.meta)
     if not source and not footnotes:
         return
 

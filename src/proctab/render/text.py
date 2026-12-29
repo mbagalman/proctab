@@ -23,6 +23,9 @@ from proctab.render._shared import (
     nodes_at_depth,
     walk_nonroot,
 )
+from proctab.render._shared import (
+    footnotes as _footnotes,
+)
 
 
 def render_text(table: Table, *, col_width: int = 12) -> str:
@@ -86,7 +89,7 @@ def render_text(table: Table, *, col_width: int = 12) -> str:
         else:
             out.write(indent + label + "\n")
 
-    footnotes = table.meta.get("footnotes") or []
+    footnotes = _footnotes(table.meta)
     source = table.meta.get("source")
     if footnotes or source:
         out.write("\n")

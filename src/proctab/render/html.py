@@ -32,6 +32,9 @@ from proctab.render._shared import (
     nodes_at_depth,
     walk_nonroot,
 )
+from proctab.render._shared import (
+    footnotes as _footnotes,
+)
 
 # ---------------------------------------------------------------------------
 # H1 — Format resolver.
@@ -529,7 +532,7 @@ def _render_tfoot(
     if not meta:
         return ""
     source = meta.get("source")
-    footnotes = meta.get("footnotes") or []
+    footnotes = _footnotes(meta)
     if not source and not footnotes:
         return ""
 
